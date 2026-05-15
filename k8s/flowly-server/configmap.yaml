@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flowly-server-config
+  namespace: flowly
+data:
+  Jwt__Issuer: "flowly"
+  Jwt__Audience: "flowly-users"
+  ConnectionStrings__authdb: "Host=postgres-auth;Port=5432;Database=authdb;Username=postgres;Password=$(POSTGRES_AUTH_PASSWORD)"
+  ASPNETCORE_URLS: "http://+:8080"
+  ASPNETCORE_ENVIRONMENT: "Production"

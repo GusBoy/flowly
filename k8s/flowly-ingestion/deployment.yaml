@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flowly-ingestion
+  namespace: flowly
+spec:
+  # ВАЖНО: replicas: 1 — EventBroadcaster использует in-memory Channel.
+  # При >1 реплики SSE-события не достигнут всех клиентов.
+  # Следующий шаг: заменить Channel на Redis Pub/Sub → тогда можно масштабировать.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flowly-ingestion
+  template:
+    metadata:
+      labels:
+        app: flowly-ingestion
+    spec:
+      containers:
+        - name: flowly-ingestion
+          image: flowly-ingestion:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: POSTGRES_EVENTS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: flowly-secrets
+                  key: postgres-events-password
+            - name: ConnectionStrings__eventsdb
+              value: "Host=postgres-events;Port=5432;Database=eventsdb;Username=postgres;Password=$(POSTGRES_EVENTS_PASSWORD)"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 15

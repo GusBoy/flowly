@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flowly-server
+  namespace: flowly
+spec:
+  selector:
+    app: flowly-server
+  ports:
+    - port: 8080
+      targetPort: 8080

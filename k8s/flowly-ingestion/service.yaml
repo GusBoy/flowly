@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: flowly-ingestion
+  namespace: flowly
+spec:
+  selector:
+    app: flowly-ingestion
+  ports:
+    - port: 8080
+      targetPort: 8080

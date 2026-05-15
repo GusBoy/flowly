@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Flowly — Style Sampler v2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@200;400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --wf-mono: 'JetBrains Mono', monospace; }
+    html, body { margin: 0; padding: 0; background: #1a1a1a; }
+    * { box-sizing: border-box; }
+  </style>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="styles-sampler-v2.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    function App() {
+      return (
+        <DesignCanvas
+          title="Flowly · Style Sampler v2"
+          subtitle="4 more aesthetics to try on. More expressive than v1 — bolder type, more color, more opinion."
+        >
+          <DCSection id="styles2" title="↓  more vibes">
+            <DCArtboard id="m" label="5 · Memphis / 80s  —  loud, postmodern, yellow+pink+teal, chunky shadows" width={1200} height={760}>
+              <StyleMemphis />
+            </DCArtboard>
+            <DCArtboard id="z" label="6 · Japanese zen  —  air, restraint, one enso, data as a quiet observation" width={1200} height={760}>
+              <StyleZen />
+            </DCArtboard>
+            <DCArtboard id="g" label="7 · Glass / spatial  —  visionOS, frosted panels, gradient orbs, pastel glow" width={1200} height={760}>
+              <StyleGlass />
+            </DCArtboard>
+            <DCArtboard id="d" label="8 · Data-art  —  NYT / Pudding editorial, custom visualizations tell a story" width={1200} height={760}>
+              <StyleDataArt />
+            </DCArtboard>
+          </DCSection>
+        </DesignCanvas>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

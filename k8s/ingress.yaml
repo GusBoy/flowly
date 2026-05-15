@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flowly-ingress
+  namespace: flowly
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"  # SSE: долгое соединение
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          # /v1/* → flowly-ingestion (events + SSE)
+          - path: /v1(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: flowly-ingestion
+                port:
+                  number: 8080
+          # /auth/* → flowly-server (JWT auth)
+          - path: /auth(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: flowly-server
+                port:
+                  number: 8080
+          # /* → flowly-server (React SPA)
+          - path: /()(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: flowly-server
+                port:
+                  number: 8080

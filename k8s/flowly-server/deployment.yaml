@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flowly-server
+  namespace: flowly
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flowly-server
+  template:
+    metadata:
+      labels:
+        app: flowly-server
+    spec:
+      containers:
+        - name: flowly-server
+          image: flowly-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: flowly-server-config
+          env:
+            - name: Jwt__Key
+              valueFrom:
+                secretKeyRef:
+                  name: flowly-secrets
+                  key: jwt-key
+            - name: POSTGRES_AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: flowly-secrets
+                  key: postgres-auth-password
+            - name: ConnectionStrings__authdb
+              value: "Host=postgres-auth;Port=5432;Database=authdb;Username=postgres;Password=$(POSTGRES_AUTH_PASSWORD)"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 15

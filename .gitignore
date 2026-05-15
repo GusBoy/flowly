@@ -1,0 +1,55 @@
+# Claude Code session state
+.claude/
+
+# azd local env state (managed per-developer)
+.azure/
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# .NET user secrets / local config
+*.user
+*.suo
+.vs/
+
+# .NET publish output
+**/publish/
+**/Publish/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+
+# Vite / build artifacts
+dist/
+.vite/
+
+# Built frontend assets going into Server/wwwroot — CI rebuilds
+Flowly.Server/wwwroot/assets/
+Flowly.Server/wwwroot/mfe/
+Flowly.Server/wwwroot/index.html
+Flowly.Server/wwwroot/remoteEntry.js
+Flowly.Server/wwwroot/mf-entry-bootstrap-*.js
+
+# IDE
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local secrets / scratch
+.entra-*.txt
+.entra-*.json
+.workforce-*.txt
+.workforce-*.json
+publish.log
+build.log
+shell-build.log

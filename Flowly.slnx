@@ -1,0 +1,15 @@
+<Solution>
+  <Project Path="Flowly.AppHost/Flowly.AppHost.csproj" />
+  <Project Path="flowly.client/flowly.client.esproj">
+    <Build />
+  </Project>
+  <Project Path="flowly.client.dashboard/flowly.client.dashboard.esproj">
+    <Build />
+  </Project>
+  <Project Path="flowly.client.ai/flowly.client.ai.esproj">
+    <Build />
+  </Project>
+  <Project Path="Flowly.Server/Flowly.Server.csproj" />
+  <Project Path="Flowly.Ingestion/Flowly.Ingestion.csproj" />
+  <Project Path="Flowly.ServiceDefaults/Flowly.ServiceDefaults.csproj" />
+</Solution>

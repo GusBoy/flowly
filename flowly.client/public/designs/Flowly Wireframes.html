@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Flowly — Wireframes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wf-hand: 'Kalam', 'Caveat', system-ui, sans-serif;
+      --wf-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    html, body { margin: 0; padding: 0; background: #e8e5dd; font-family: var(--wf-hand); }
+    * { box-sizing: border-box; }
+    /* Subtle texture to suggest paper */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none;
+      background-image: radial-gradient(rgba(0,0,0,0.015) 1px, transparent 1px);
+      background-size: 3px 3px;
+      z-index: 1;
+    }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="wireframe-primitives.jsx"></script>
+  <script type="text/babel" src="dir-a-chat-first.jsx"></script>
+  <script type="text/babel" src="dir-b-split-canvas.jsx"></script>
+  <script type="text/babel" src="dir-c-command-palette.jsx"></script>
+  <script type="text/babel" src="dir-d-notebook.jsx"></script>
+  <script type="text/babel" src="dir-e-command-center.jsx"></script>
+  <script type="text/babel" src="sketches-secondary.jsx"></script>
+  <script type="text/babel" src="dir-f-flow-map.jsx"></script>
+  <script type="text/babel" src="dir-gh-extras.jsx"></script>
+  <script type="text/babel" src="dir-ij-extras.jsx"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+      "accent": "indigo",
+      "density": "regular",
+      "handwriting": "kalam"
+    }/*EDITMODE-END*/;
+
+    function App() {
+      const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+      // wire the hand font
+      useEffect(() => {
+        document.documentElement.style.setProperty(
+          '--wf-hand',
+          tweaks.handwriting === 'caveat'
+            ? "'Caveat', cursive"
+            : "'Kalam', system-ui, sans-serif"
+        );
+      }, [tweaks.handwriting]);
+
+      // accent swap
+      useEffect(() => {
+        const map = {
+          orange: ['#ff6b35', '#ffe9de'],
+          indigo: ['#4b5ef0', '#dde1fd'],
+          lime:   ['#6eae00', '#eaf7cc'],
+          pink:   ['#e0469c', '#fbdceb'],
+        };
+        const [a, s] = map[tweaks.accent] || map.orange;
+        if (window.wf) {
+          window.wf.accent = a;
+          window.wf.accentSoft = s;
+        }
+      }, [tweaks.accent]);
+
+      const artWidth = tweaks.density === 'dense' ? 1100 : 1200;
+
+      return (
+        <React.Fragment>
+          <DesignCanvas title="Flowly · Wireframe exploration · v0.1"
+            subtitle="5 dashboard directions · 3 supporting flows · hand-drawn, low-fi, meant to be discussed & torn apart">
+
+            <DCSection id="header" title="↓  where to put the AI">
+              <DCArtboard id="a" label="A · Chat-first  —  AI conversation is the UI, charts render inline as answers" width={1200} height={760}>
+                <DirChatFirst />
+              </DCArtboard>
+
+              <DCArtboard id="b" label="B · Split canvas  —  classic dashboard + persistent AI chat rail" width={1200} height={760}>
+                <DirSplitCanvas />
+              </DCArtboard>
+
+              <DCArtboard id="c" label="C · ⌘K-driven  —  minimal dash, NL palette is the whole product" width={1200} height={760}>
+                <DirCommandPalette />
+              </DCArtboard>
+
+              <DCArtboard id="d" label="D · Notebook  —  analytics as a living shareable doc (cells, queries, text)" width={1200} height={760}>
+                <DirNotebook />
+              </DCArtboard>
+
+              <DCArtboard id="e" label="E · Ops terminal  —  dense, monospace, live feed forward (for power users)" width={1200} height={760}>
+                <DirCommandCenter />
+              </DCArtboard>
+
+              <DCArtboard id="f" label="F · Flow map  —  spatial view of user journeys, AI annotates anomalies on the map" width={1200} height={760}>
+                <DirFlowMap />
+              </DCArtboard>
+
+              <DCArtboard id="g" label="G · Brutalist press  —  newspaper grid, massive serif, data as headlines" width={1200} height={760}>
+                <DirBrutalist />
+              </DCArtboard>
+
+              <DCArtboard id="h" label="H · Diorama  —  isometric city: apps are districts, AI is the mayor, events float up" width={1200} height={760}>
+                <DirDiorama />
+              </DCArtboard>
+
+              <DCArtboard id="i" label="I · Card deck  —  daily AI briefing as swipeable cards (tarot of analytics)" width={1200} height={760}>
+                <DirCardDeck />
+              </DCArtboard>
+
+              <DCArtboard id="j" label="J · Zine  —  riso-print editorial, cut-paper blocks, data that wants to be read" width={1200} height={760}>
+                <DirZine />
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="flows" title="↓  supporting flows (direction-agnostic)">
+              <DCArtboard id="f1" label="Funnel builder  —  drag steps, filter by props, AI annotates the drop-off" width={900} height={560}>
+                <SketchFunnelBuilder />
+              </DCArtboard>
+
+              <DCArtboard id="f2" label="Connect app onboarding  —  FlowlyClient drop-in, waits for first event" width={900} height={560}>
+                <SketchOnboarding />
+              </DCArtboard>
+
+              <DCArtboard id="f3" label="NL → Widget  —  the describe / preview / pin 3-step loop" width={900} height={560}>
+                <SketchNLWidget />
+              </DCArtboard>
+            </DCSection>
+          </DesignCanvas>
+
+          <TweaksPanel title="Tweaks">
+            <TweakSection title="accent">
+              <TweakRadio
+                value={tweaks.accent}
+                onChange={v => setTweak('accent', v)}
+                options={[
+                  { value: 'orange', label: 'orange' },
+                  { value: 'indigo', label: 'indigo' },
+                  { value: 'lime',   label: 'lime'   },
+                  { value: 'pink',   label: 'pink'   },
+                ]}
+              />
+            </TweakSection>
+            <TweakSection title="handwriting">
+              <TweakRadio
+                value={tweaks.handwriting}
+                onChange={v => setTweak('handwriting', v)}
+                options={[
+                  { value: 'kalam',  label: 'Kalam (readable)' },
+                  { value: 'caveat', label: 'Caveat (scribbly)' },
+                ]}
+              />
+            </TweakSection>
+            <TweakSection title="density">
+              <TweakRadio
+                value={tweaks.density}
+                onChange={v => setTweak('density', v)}
+                options={[
+                  { value: 'regular', label: 'regular' },
+                  { value: 'dense',   label: 'dense'   },
+                ]}
+              />
+            </TweakSection>
+          </TweaksPanel>
+        </React.Fragment>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

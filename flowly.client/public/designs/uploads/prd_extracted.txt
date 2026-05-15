@@ -1,0 +1,618 @@
+
+
+FLOWLY
+
+Product Requirements Document
+
+Версия 4.0  |  Апрель 2026
+
+AI-native платформа продуктовой аналитики
+Продукт
+Flowly
+Версия PRD
+4.0
+Дата
+Апрель 2026
+Автор
+Gus
+Статус
+В разработке — MVP
+Репозиторий
+github.com/[owner]/flowly (приватный, будет open-source)
+
+
+
+
+
+1. Executive Summary
+
+Flowly — SaaS-платформа продуктовой аналитики класса Mixpanel/Amplitude с AI-native архитектурой. Платформа позволяет командам разработчиков отслеживать пользовательские события, строить воронки, анализировать удержание и взаимодействовать с данными на естественном языке.
+
+
+
+Ключевые отличия от конкурентов:
+
+
+Встроенный AI-чат для аналитики на естественном языке (RAG + pgvector)
+
+
+Генерация виджетов дашборда через NL-запросы
+
+
+MCP-сервер для интеграции с Claude Desktop и Cursor
+
+
+Open-core модель: код публичный, инфраструктура и данные приватные
+
+
+Dogfooding с трёх реальных iOS/macOS приложений с первого дня
+
+
+
+Основная цель текущей фазы — запуск рабочего MVP с реальными данными от трёх приложений-доноров (ClipMind, Bulk Mailer Pro, Email Extractor) для демонстрации возможностей платформы.
+
+
+2. Цели и метрики успеха
+
+
+
+2.1 Бизнес-цели
+
+
+Создать убедительный portfolio-проект с реальными данными и production-ready архитектурой
+
+
+Отработать паттерны AI-native аналитики для последующих коммерческих применений
+
+
+Открыть исходный код после написания README (open-core модель)
+
+
+Сформировать платформу для dogfooding собственных iOS/macOS приложений
+
+
+
+
+
+2.2 Технические метрики MVP
+Метрика
+Цель
+Приоритет
+Latency события (p99)
+&lt; 200 мс от получения до записи в БД
+P0
+Throughput ingestion
+&gt; 1 000 событий/сек на одном инстансе
+P0
+Uptime
+&gt; 99.5% (Azure SLA)
+P1
+RAG ответ
+&lt; 3 секунды на NL-запрос
+P1
+Streaming chatbot
+First token &lt; 1 сек (SSE)
+P1
+Dashboard load
+&lt; 2 секунды на основные виджеты
+P2
+
+
+3. Целевая аудитория
+
+
+
+3.1 Первичная аудитория (dogfood)
+
+Инди-разработчики iOS/macOS приложений с 1–5 приложениями в портфолио. Основная боль: нет доступной, self-hosted аналитики без отдачи данных третьим сторонам.
+
+
+
+
+
+3.2 Портрет пользователя: Инди-разработчик
+Атрибут
+Описание
+Роль
+Инди/solo разработчик iOS / macOS приложений
+Опыт
+3+ лет, понимает Swift, знаком с REST API
+Боль
+Mixpanel / Amplitude дороги, Firebase Analytics — ограничен
+Мотивация
+Понимать как пользователи используют приложение, без vendor lock-in
+Желаемая функция
+Спросить &quot;почему пользователи бросают воронку&quot; на русском/английском
+
+
+4. Dogfood-приложения
+
+Три реальных приложения подключены к Flowly и генерируют данные с первого дня разработки.
+
+
+Приложение
+Платформа
+Тип
+Ключевые события
+ClipMind
+iOS
+Видеоредактор
+video_import, edit_applied, export_started, export_completed, subscription_started
+Bulk Mailer Pro
+macOS
+Email-кампании
+campaign_created, email_sent, bounce_detected, open_tracked, unsubscribe
+Email Extractor
+macOS
+Утилита
+extraction_started, extraction_completed, export_csv, license_activated
+
+
+
+⚠ Для подключения используется общий Swift helper class FlowlyClient, отправляющий события через REST API в фоновом потоке. Один и тот же класс используется во всех трёх приложениях.
+
+
+5. Функциональные требования
+
+
+
+5.1 Event Ingestion
+
+
+POST /api/v1/events — приём единичного события
+
+
+POST /api/v1/events/batch — пакетный приём (до 500 событий)
+
+
+Аутентификация: API-ключ в заголовке X-Flowly-Key
+
+
+Валидация схемы события: app_id, user_id, event_name, properties (JSON), timestamp
+
+
+Немедленный ответ 202 Accepted; асинхронная обработка через RabbitMQ
+
+
+Дедупликация по event_id (idempotency key)
+
+
+
+
+
+5.2 Дашборд и виджеты
+
+
+Метрики в реальном времени: DAU/WAU/MAU, новые пользователи, общее число событий
+
+
+Live-лента событий (последние 50 событий с фильтрацией)
+
+
+Построитель воронок: N шагов, фильтрация по свойствам, конверсия по шагам
+
+
+Heatmap удержания (cohort retention): дни 1/7/14/30
+
+
+Произвольные графики: временные ряды, bar-charts, pie-charts
+
+
+Фильтрация по диапазону дат, app_id, user_id, event_name
+
+
+
+
+
+5.3 AI-компонент 1: RAG Pipeline (NL → Данные)
+
+
+Пользователь задаёт вопрос на естественном языке: &quot;Сколько пользователей завершили воронку за прошлую неделю?&quot;
+
+
+LangChain превращает вопрос в SQL-запрос к TimescaleDB
+
+
+pgvector используется для семантического поиска похожих прошлых запросов (кэш)
+
+
+Ответ возвращается как текст + опциональная таблица данных
+
+
+История запросов хранится per-user для контекста
+
+
+
+
+
+5.4 AI-компонент 2: Streaming Chatbot
+
+
+Встроенный чат-виджет в правом углу дашборда
+
+
+Ответы стримятся через Server-Sent Events (SSE)
+
+
+Контекст: текущий дашборд, выбранные фильтры, последние N событий
+
+
+Модель: Claude Haiku с prompt caching для минимизации стоимости
+
+
+История диалога сохраняется per-session в Redis
+
+
+
+
+
+5.5 AI-компонент 3: NL → Виджет
+
+
+Пользователь описывает виджет: &quot;Покажи retention по когортам за март в виде таблицы&quot;
+
+
+AI генерирует конфиг виджета (JSON) и запрос к данным
+
+
+Виджет добавляется на дашборд без написания кода
+
+
+Поддерживаемые типы: line chart, bar chart, funnel, retention heatmap, number card
+
+
+
+
+
+5.6 AI-компонент 4: MCP-сервер
+
+
+Flowly MCP Server позволяет Claude Desktop и Cursor обращаться к данным Flowly
+
+
+Инструменты: get_metrics, query_events, build_funnel, get_retention, ask_analytics
+
+
+Аутентификация через API-ключ пользователя
+
+
+Конфигурация через стандартный MCP-протокол (JSON config)
+
+
+6. Техническая архитектура
+
+
+
+6.1 Tech Stack
+Слой
+Технология
+Обоснование
+Backend API
+.NET 8, Clean Architecture, CQRS
+Опыт 18+ лет, высокая производительность
+AI Service
+Python 3.12, Django 5, LangChain
+Экосистема AI/ML, LangChain интеграции
+Frontend
+React + TypeScript
+Стандарт индустрии, компонентная архитектура
+База данных
+PostgreSQL 16 + TimescaleDB + pgvector
+Timeseries + векторный поиск в одном движке
+Кэш / очереди
+Redis 7 + RabbitMQ
+Session storage + async event processing
+Gateway
+YARP (фаза 2+)
+Роутинг, rate limiting, auth middleware
+Service mesh
+Dapr (фаза 3)
+Абстракция транспорта, pub/sub, service discovery
+Облако
+Azure Container Apps
+Managed containers, auto-scaling
+
+
+
+
+
+6.2 Сервисы
+Сервис
+Порт
+Ответственность
+flowly-api
+8080
+REST API, CQRS handlers, бизнес-логика, аутентификация
+flowly-ingestion
+8081
+Event ingestion, валидация, запись в TimescaleDB
+flowly-ai
+8000
+RAG pipeline, chatbot SSE, NL→виджет, LangChain
+flowly-worker
+—
+Фоновые задачи: агрегация, retention расчёт, alerts
+flowly-mcp
+3000
+MCP-сервер для Claude Desktop / Cursor
+flowly-frontend
+3001
+React SPA, дашборды, real-time обновления
+
+
+
+
+
+6.3 Dapr-ready архитектура
+
+Сервисы спроектированы с абстракциями для безшовного переключения:
+
+
+IMessageBus — интерфейс для pub/sub
+
+
+  RabbitMqMessageBus — MVP реализация
+
+
+  DaprMessageBus — production реализация
+
+
+IServiceInvoker — интерфейс для межсервисных вызовов
+
+
+  HttpServiceInvoker — прямой HTTP (MVP)
+
+
+  DaprServiceInvoker — через Dapr sidecar (production)
+
+Переключение: одна строка в конфиге — UseDapr: true.
+
+
+
+
+
+6.4 Фазы rollout
+Фаза
+Компоненты
+Цель
+MVP
+Прямой HTTP + RabbitMQ, без gateway
+Рабочий продукт с данными от 3 приложений
+Фаза 2
+YARP API Gateway
+Единая точка входа, rate limiting, auth
+Production
+Dapr sidecars + YARP + Azure Container Apps
+Масштабируемый, отказоустойчивый деплой
+
+
+
+
+
+6.5 Инфраструктура
+
+
+Azure Container Apps — хостинг всех сервисов
+
+
+Azure Traffic Manager — two-region failover
+
+
+Azure Database for PostgreSQL Flexible Server — managed TimescaleDB
+
+
+Azure Cache for Redis — managed Redis
+
+
+GitHub Actions — CI/CD пайплайн
+
+
+Docker Compose — локальная разработка (infra + full stack)
+
+
+7. Модель данных
+
+
+
+7.1 Схема событий (TimescaleDB Hypertable)
+
+Таблица events — основная гипертаблица, партиционированная по timestamp:
+
+event_id UUID, app_id UUID, user_id TEXT, session_id TEXT, event_name TEXT, properties JSONB, timestamp TIMESTAMPTZ, created_at TIMESTAMPTZ
+
+
+
+
+
+7.2 Retention и компрессия
+
+
+RAW события: 90 дней (TimescaleDB retention policy)
+
+
+Агрегированные метрики (hourly): 1 год
+
+
+Агрегированные метрики (daily): навсегда
+
+
+Компрессия: автоматически через TimescaleDB compress_after = 7 days
+
+
+
+
+
+7.3 Векторный поиск (pgvector)
+
+
+Таблица query_embeddings хранит векторы прошлых NL-запросов
+
+
+Embedding model: text-embedding-3-small (1536 dim)
+
+
+Индекс: ivfflat с cosine similarity
+
+
+Используется для кэширования похожих запросов в RAG pipeline
+
+
+8. Интеграция с iOS/macOS приложениями
+
+
+
+8.1 FlowlyClient (Swift)
+
+Единый Swift класс для всех трёх приложений. Ключевые требования:
+
+
+Отправка событий в фоновом потоке (не блокирует UI)
+
+
+Локальная очередь для offline-случаев (Core Data или UserDefaults)
+
+
+Retry с экспоненциальным backoff при ошибках сети
+
+
+Батчинг: отправка до 50 событий за раз
+
+
+Автоматические свойства: app_version, os_version, device_model, locale
+
+
+
+
+
+8.2 Пример интеграции
+
+FlowlyClient.shared.track(&quot;export_completed&quot;, properties: [&quot;format&quot;: &quot;mp4&quot;, &quot;duration&quot;: 120])
+
+
+9. Нефункциональные требования
+Категория
+Требование
+Безопасность
+API-ключи хранятся в Azure Key Vault; HTTPS везде; Row-level security в PostgreSQL
+Масштабируемость
+Горизонтальное масштабирование через Container Apps; TimescaleDB partitioning
+Наблюдаемость
+Structured logging (Serilog); metrics (OpenTelemetry); health checks на каждом сервисе
+Разработка
+Hot reload локально; Docker Compose одной командой; Makefile для всех задач
+Стоимость AI
+Claude Haiku + prompt caching; цель &lt; $5/месяц на portfolio-нагрузку
+Open source
+Код публичный (GitHub) после README; инфраструктура и данные приватны
+
+
+10. Roadmap
+
+
+
+Фаза 1: MVP (текущая)
+
+
+Event Ingestion API (.NET) — приём и сохранение событий
+
+
+Базовый дашборд (React) — DAU/WAU/MAU, live feed, воронки
+
+
+FlowlyClient Swift — подключение ClipMind, Bulk Mailer Pro, Email Extractor
+
+
+RAG Pipeline (Python/LangChain) — NL-запросы к данным
+
+
+Streaming chatbot (SSE) — встроенный AI-чат на дашборде
+
+
+
+
+
+Фаза 2: Gateway + AI расширение
+
+
+YARP API Gateway — единая точка входа
+
+
+NL → виджет — генерация виджетов из текста
+
+
+Alerts — уведомления по порогам метрик
+
+
+User segmentation — сегменты по поведению
+
+
+
+
+
+Фаза 3: Production + Open Source
+
+
+Dapr sidecars — production service mesh
+
+
+MCP-сервер — интеграция с Claude Desktop / Cursor
+
+
+README + документация — публикация на GitHub
+
+
+AWS эксперимент — альтернативный cloud deploy (отдельно от Azure Flowly)
+
+
+11. Риски и митигация
+Риск
+Вероятность
+Влияние
+Митигация
+Сложность Dapr интеграции
+Средняя
+Высокое
+Абстракции IMessageBus/IServiceInvoker изолируют риск; MVP работает без Dapr
+Стоимость AI выйдет за бюджет
+Низкая
+Среднее
+Claude Haiku + prompt caching; жёсткий лимит на токены в конфиге
+TimescaleDB производительность
+Низкая
+Высокое
+Hypertables + компрессия + retention policy с первого дня
+Сложность Python для .NET разработчика
+Средняя
+Среднее
+Django хорошо документирован; LangChain имеет готовые паттерны
+Open source: копирование без attribution
+Низкая
+Низкое
+MIT/Apache лицензия; open-core: инфраструктура закрыта
+
+
+12. Открытые вопросы
+
+
+Монетизация: SaaS (cloud-hosted) vs self-hosted pro-tier с коммерческой лицензией?
+
+
+Embedding model: self-hosted (Ollama) vs OpenAI API — баланс cost/quality?
+
+
+Frontend: React SPA vs Next.js SSR — нужен ли SSR для дашборда?
+
+
+Multi-tenancy: изоляция данных на уровне БД (schema per tenant) или row-level security?
+
+
+Mobile SDK: только Swift или добавить Kotlin SDK для Android?
+
+
+
+
+Flowly PRD v4.0 — Живой документ
+
+Документ обновляется при изменении архитектуры или приоритетов.
+
+

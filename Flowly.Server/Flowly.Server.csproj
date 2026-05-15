@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>baafaeb4-d55a-45f8-a6e3-e5f1d2d78574</UserSecretsId>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.4" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
+    <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.5.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.69.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- npm/Vite frontends are NOT referenced here.
+         Deploy them separately to Azure Static Web Apps (or bake into container via
+         a multi-stage Dockerfile when needed). In VS local dev they are launched by
+         Aspire AppHost via AddNpmApp. -->
+    <ProjectReference Include="..\Flowly.ServiceDefaults\Flowly.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+  <!-- Build frontends (shell + dashboard + ai) into wwwroot before publish.
+       Vite configs are set up to output:
+         - flowly.client          -> Flowly.Server/wwwroot/
+         - flowly.client.dashboard -> Flowly.Server/wwwroot/mfe/dashboard/
+         - flowly.client.ai        -> Flowly.Server/wwwroot/mfe/ai/
+       Order matters: shell first (clears wwwroot), then dashboard/ai.
+       Set BuildFrontends=false to skip (e.g. fast iteration when only backend changed). -->
+  <PropertyGroup>
+    <!-- Default off. Set to true (e.g. /p:BuildFrontends=true in CI) to build npm projects
+         as part of dotnet publish. Off by default to avoid local file-lock issues with
+         running vite dev servers. -->
+    <BuildFrontends Condition="'$(BuildFrontends)' == ''">false</BuildFrontends>
+  </PropertyGroup>
+
+  <Target Name="BuildNpmFrontends" BeforeTargets="Build" Condition="'$(BuildFrontends)' == 'true' AND '$(Configuration)' == 'Release'">
+    <Message Importance="high" Text="Building shell (flowly.client)..." />
+    <Exec Command="npm install --no-audit --no-fund" WorkingDirectory="..\flowly.client" />
+    <Exec Command="npx vite build" WorkingDirectory="..\flowly.client" />
+    <Message Importance="high" Text="Building dashboard (flowly.client.dashboard)..." />
+    <Exec Command="npm install --no-audit --no-fund" WorkingDirectory="..\flowly.client.dashboard" />
+    <Exec Command="npx vite build --mode production" WorkingDirectory="..\flowly.client.dashboard" />
+    <Message Importance="high" Text="Building ai (flowly.client.ai)..." />
+    <Exec Command="npm install --no-audit --no-fund" WorkingDirectory="..\flowly.client.ai" />
+    <Exec Command="npx vite build --mode production" WorkingDirectory="..\flowly.client.ai" />
+  </Target>
+
+</Project>
