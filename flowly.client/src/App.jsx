@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { GoogleOAuthProvider } from '@react-oauth/google';
+import { MsalProvider } from '@azure/msal-react';
 import { AuthProvider, RequireAuth } from './auth/AuthContext';
-import { GOOGLE_CONFIGURED, GOOGLE_CLIENT_ID } from './auth/googleConfig';
+import { msalInstance, ENTRA_CONFIGURED } from './auth/msalConfig';
 import { MShell } from './memphis/MShell';
 import { Tag, M } from './memphis/index';
 import LoginPage from './pages/LoginPage';
@@ -61,8 +61,9 @@ function AppShell() {
 }
 
 export default function App() {
-    if (GOOGLE_CONFIGURED) {
-        return <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}><AppShell /></GoogleOAuthProvider>;
+    if (ENTRA_CONFIGURED) {
+        return <MsalProvider instance={msalInstance}><AppShell /></MsalProvider>;
     }
+    // DevAuthHandler mode: no MSAL needed, backend accepts unauthenticated requests in dev
     return <AppShell />;
 }

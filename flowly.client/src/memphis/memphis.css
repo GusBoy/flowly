@@ -1,12 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+
 html,
 body,
 #root {
     margin: 0;
     padding: 0;
-    background: #fef6e4;
+    background: #fafaf6;
     color: #1a1a1a;
-    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-family: Lora, Charter, Georgia, "Times New Roman", serif;
     min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 * {
@@ -19,4 +23,11 @@ a {
 
 button {
     font-family: inherit;
+}
+
+h1, h2, h3 {
+    font-family: Lora, Charter, Georgia, serif;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin: 0;
 }

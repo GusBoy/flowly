@@ -1,6 +1,7 @@
 using Flowly.Ingestion.Data;
 using Flowly.Ingestion.Endpoints;
 using Flowly.Ingestion.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +28,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IngestionDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await db.Database.MigrateAsync();
 }
 
 app.MapDefaultEndpoints();

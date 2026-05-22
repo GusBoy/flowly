@@ -1,14 +1,11 @@
-using System.Text;
 using Flowly.Server.Auth;
 using Flowly.Server.Data;
 using Flowly.Server.Endpoints;
 using Flowly.Server.Services;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,9 +28,8 @@ builder.Services
     .AddRoleManager<RoleManager<IdentityRole>>()
     .AddEntityFrameworkStores<AuthDbContext>();
 
-var jwtKey = builder.Configuration["Jwt:Key"];
-var jwtConfigured = !string.IsNullOrEmpty(jwtKey);
-var useDevAuth = builder.Environment.IsDevelopment() && !jwtConfigured;
+var entraConfigured = !string.IsNullOrEmpty(builder.Configuration["AzureAd:TenantId"]);
+var useDevAuth = builder.Environment.IsDevelopment() && !entraConfigured;
 
 if (useDevAuth)
 {
@@ -44,22 +40,10 @@ if (useDevAuth)
 }
 else
 {
+    // Reads AzureAd:Instance, AzureAd:TenantId, AzureAd:ClientId, AzureAd:Audience from config.
+    // DevAuthHandler stays active in dev when AzureAd:TenantId is absent.
     builder.Services
-        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-        .AddJwtBearer(o =>
-        {
-            var key = Encoding.UTF8.GetBytes(jwtKey!);
-            o.TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                ValidIssuer = builder.Configuration["Jwt:Issuer"],
-                ValidAudience = builder.Configuration["Jwt:Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(key),
-            };
-        });
+        .AddMicrosoftIdentityWebApiAuthentication(builder.Configuration, "AzureAd");
 }
 
 builder.Services.AddAuthorization(o =>

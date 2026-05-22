@@ -41,5 +41,12 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options)
 
             e.Property(x => x.Role).HasConversion<int>();
         });
+
+        builder.Entity<FlowlyUser>(e =>
+        {
+            e.HasIndex(u => u.EntraObjectId)
+                .IsUnique()
+                .HasFilter("\"EntraObjectId\" IS NOT NULL");
+        });
     }
 }

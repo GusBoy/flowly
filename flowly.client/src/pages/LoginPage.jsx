@@ -1,124 +1,60 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
-import { M, FONT, BORDER, BORDER_THIN, SHADOW, SHADOW_SM, SHADOW_MD } from '../memphis/theme';
-import { Confetti, MBtn, Tag } from '../memphis/primitives';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { M, FONT, FONT_UI, BORDER, BORDER_HAIR } from '../memphis/theme';
 import { useAuth } from '../auth/AuthContext';
-import { GOOGLE_CONFIGURED } from '../auth/googleConfig';
 
 export default function LoginPage() {
-    const { signInWithEmail, signInWithGoogle } = useAuth();
+    const { signIn, isAuthenticated } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const redirectTo = location.state?.from?.pathname ?? '/dashboard/overview';
 
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
 
-    async function submit(e) {
-        e.preventDefault();
+    useEffect(() => {
+        if (isAuthenticated) navigate(redirectTo, { replace: true });
+    }, [isAuthenticated, navigate, redirectTo]);
+
+    async function handleSignIn() {
         setError('');
         setLoading(true);
         try {
-            await signInWithEmail(email, password);
-            navigate(redirectTo, { replace: true });
+            await signIn();
         } catch (err) {
-            setError(err.message || 'Could not sign in');
+            if (err?.errorCode !== 'user_cancelled') {
+                setError(err.message || 'Sign-in failed');
+            }
         } finally {
             setLoading(false);
         }
-    }
-
-    async function onGoogleSuccess(response) {
-        setError('');
-        setLoading(true);
-        try {
-            await signInWithGoogle(response.credential);
-            navigate(redirectTo, { replace: true });
-        } catch (err) {
-            setError(err.message || 'Google sign-in failed');
-        } finally {
-            setLoading(false);
-        }
-    }
-
-    function onForgotPassword(e) {
-        e.preventDefault();
-        alert('Password reset is not implemented yet. Ask the workspace owner to reset it for you.');
     }
 
     return (
         <AuthLayout>
-            <Tag bg={M.teal} rot={-1.5}>LOG IN TO FLOWLY</Tag>
-            <h2 style={titleStyle}>welcome back</h2>
-
-            <form onSubmit={submit} style={formStyle}>
-                <Field label="EMAIL">
-                    <input
-                        type="email" value={email} onChange={e => setEmail(e.target.value)}
-                        placeholder="you@studio.dev" required autoFocus
-                        style={inputStyle}
-                    />
-                </Field>
-                <Field label="PASSWORD"
-                       trailing={
-                           <a href="#forgot" onClick={onForgotPassword} style={forgotLinkStyle}>
-                               forgot?
-                           </a>
-                       }>
-                    <input
-                        type="password" value={password} onChange={e => setPassword(e.target.value)}
-                        placeholder="••••••••" required minLength={6}
-                        style={inputStyle}
-                    />
-                </Field>
-                {error && <ErrorBox>{error}</ErrorBox>}
-                <MBtn as="button" type="submit" disabled={loading}
-                      bg={M.black} color={M.yellow}
-                      style={{ marginTop: 6, width: '100%', fontSize: 14, letterSpacing: 2, opacity: loading ? 0.5 : 1 }}>
-                    {loading ? 'loading…' : '↵ continue'}
-                </MBtn>
-            </form>
-
-            {GOOGLE_CONFIGURED ? (
-                <>
-                    <Separator />
-                    <div style={{ display: 'flex', justifyContent: 'center' }}>
-                        <GoogleLogin
-                            onSuccess={onGoogleSuccess}
-                            onError={() => setError('Google sign-in cancelled')}
-                            theme="filled_black"
-                            size="large"
-                            text="signin_with"
-                            shape="rectangular"
-                        />
-                    </div>
-                </>
-            ) : (
-                <div style={hintStyle}>
-                    Google sign-in disabled — ask admin to set <code>VITE_GOOGLE_CLIENT_ID</code>
-                </div>
-            )}
-
+            <Kicker>LOG IN · TO YOUR ACCOUNT</Kicker>
+            <Headline>Welcome back to Flowly.</Headline>
+            {error && <ErrorBox>{error}</ErrorBox>}
+            <button
+                onClick={handleSignIn}
+                disabled={loading}
+                style={{ ...primaryBtnStyle, marginTop: 16, opacity: loading ? 0.5 : 1 }}
+            >
+                {loading ? 'Opening sign-in…' : 'Sign in with Flowly'}
+            </button>
             <BottomLink>
-                Don't have an account?{' '}
-                <Link to="/signup" style={linkStyle}>Sign up</Link>
+                New to Flowly? Account creation is included in the sign-in flow.
             </BottomLink>
         </AuthLayout>
     );
 }
 
-// ─── shared layout components ───────────────────────────────────────────────
+// ─── Editorial auth layout (shared with SignupPage) ────────────────────────
 
 export function AuthLayout({ children }) {
     return (
         <div style={pageStyle}>
-            <div style={{ position: 'absolute', inset: 0 }}>
-                <Confetti seed={5} />
-            </div>
-            <div style={{ position: 'relative', zIndex: 2, width: '100%', maxWidth: 440 }}>
+            <div style={{ width: '100%', maxWidth: 420 }}>
                 <Brand />
                 <div style={cardStyle}>{children}</div>
             </div>
@@ -126,22 +62,62 @@ export function AuthLayout({ children }) {
     );
 }
 
-function Brand() {
+export function Brand() {
     return (
-        <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <Link to="/login" style={{
-                display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 44,
-                fontWeight: 900, letterSpacing: -2, textDecoration: 'none', color: M.black,
+                display: 'inline-block',
+                fontFamily: FONT,
+                fontSize: 32,
+                fontWeight: 700,
+                letterSpacing: -0.5,
+                textDecoration: 'none',
+                color: M.black,
             }}>
-                <span style={{ display: 'inline-block', width: 32, height: 32, background: M.pink, border: BORDER_THIN, transform: 'rotate(12deg)', boxShadow: SHADOW_SM }} />
-                <span style={{ background: M.yellow, padding: '0 12px', border: BORDER, boxShadow: SHADOW }}>FLOWLY</span>
+                Flowly
             </Link>
-            <div style={{ marginTop: 14 }}>
-                <Tag bg={M.black} color={M.yellow} rot={-1.5}>
-                    PRODUCT ANALYTICS · 80S EDITION
-                </Tag>
+            <div style={{
+                fontFamily: FONT_UI,
+                fontSize: 10,
+                letterSpacing: 3,
+                textTransform: 'uppercase',
+                color: M.red,
+                fontWeight: 600,
+                marginTop: 6,
+            }}>
+                PRODUCT ANALYTICS · EDITORIAL EDITION
             </div>
         </div>
+    );
+}
+
+export function Kicker({ children }) {
+    return (
+        <div style={{
+            fontFamily: FONT_UI,
+            fontSize: 10,
+            letterSpacing: 3,
+            textTransform: 'uppercase',
+            color: M.red,
+            fontWeight: 600,
+        }}>
+            {children}
+        </div>
+    );
+}
+
+export function Headline({ children }) {
+    return (
+        <h1 style={{
+            fontFamily: FONT,
+            fontSize: 26,
+            fontWeight: 700,
+            letterSpacing: -0.5,
+            lineHeight: 1.2,
+            margin: '6px 0 22px',
+        }}>
+            {children}
+        </h1>
     );
 }
 
@@ -160,17 +136,26 @@ export function Field({ label, trailing, children }) {
 
 export function Separator() {
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0' }}>
-            <div style={{ flex: 1, borderTop: `2px dashed ${M.black}` }} />
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 3, opacity: 0.5 }}>OR</span>
-            <div style={{ flex: 1, borderTop: `2px dashed ${M.black}` }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '20px 0' }}>
+            <div style={{ flex: 1, borderTop: BORDER_HAIR }} />
+            <span style={{ fontSize: 10, fontFamily: FONT_UI, fontWeight: 700, letterSpacing: 2, opacity: 0.5 }}>OR</span>
+            <div style={{ flex: 1, borderTop: BORDER_HAIR }} />
         </div>
     );
 }
 
 export function ErrorBox({ children }) {
     return (
-        <div style={{ background: M.pink, color: M.cream, border: BORDER_THIN, padding: '8px 12px', fontSize: 13, fontWeight: 700, boxShadow: SHADOW_SM }}>
+        <div style={{
+            color: M.red,
+            borderLeft: `2px solid ${M.red}`,
+            paddingLeft: 12,
+            paddingTop: 4,
+            paddingBottom: 4,
+            fontSize: 13,
+            fontFamily: FONT_UI,
+            fontStyle: 'italic',
+        }}>
             {children}
         </div>
     );
@@ -178,7 +163,14 @@ export function ErrorBox({ children }) {
 
 export function BottomLink({ children }) {
     return (
-        <div style={{ textAlign: 'center', marginTop: 22, fontSize: 13, fontWeight: 700 }}>
+        <div style={{
+            textAlign: 'center',
+            marginTop: 24,
+            fontFamily: FONT_UI,
+            fontSize: 13,
+            color: M.black,
+            opacity: 0.75,
+        }}>
             {children}
         </div>
     );
@@ -191,61 +183,88 @@ export const pageStyle = {
     background: M.cream,
     fontFamily: FONT,
     color: M.black,
-    position: 'relative',
     display: 'grid',
     placeItems: 'center',
-    padding: 24,
-    overflow: 'hidden',
+    padding: '40px 24px',
 };
 
 export const cardStyle = {
     background: M.white,
     border: BORDER,
-    boxShadow: SHADOW,
-    padding: 28,
-    transform: 'rotate(-0.4deg)',
-};
-
-export const titleStyle = {
-    fontSize: 28, fontWeight: 900, letterSpacing: -1,
-    margin: '12px 0 22px',
+    padding: '32px 32px 28px',
 };
 
 export const formStyle = {
-    display: 'flex', flexDirection: 'column', gap: 14,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 16,
 };
 
 export const inputStyle = {
     width: '100%',
-    background: M.cream,
-    border: BORDER,
+    background: M.white,
+    border: `1px solid ${M.black}`,
     color: M.black,
-    padding: '12px 14px',
+    padding: '10px 12px',
     fontSize: 15,
-    fontWeight: 600,
-    outline: 'none',
-    boxShadow: SHADOW_MD,
     fontFamily: FONT,
+    outline: 'none',
     boxSizing: 'border-box',
 };
 
 export const labelStyle = {
-    fontSize: 11, letterSpacing: 2, fontWeight: 900,
+    fontFamily: FONT_UI,
+    fontSize: 10,
+    letterSpacing: 2,
+    fontWeight: 700,
+    textTransform: 'uppercase',
+};
+
+export const primaryBtnStyle = {
+    width: '100%',
+    background: M.black,
+    color: M.white,
+    border: `1px solid ${M.black}`,
+    padding: '11px 16px',
+    fontSize: 13,
+    fontWeight: 600,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    fontFamily: FONT_UI,
+    cursor: 'pointer',
+    marginTop: 6,
 };
 
 export const linkStyle = {
-    color: M.black,
+    color: M.red,
     textDecoration: 'underline',
-    fontWeight: 900,
+    fontWeight: 600,
 };
 
-export const forgotLinkStyle = {
-    fontSize: 11, fontWeight: 700, color: M.black, opacity: 0.6,
+export const trailingLink = {
+    fontFamily: FONT_UI,
+    fontSize: 11,
+    fontWeight: 500,
+    color: M.black,
+    opacity: 0.6,
     textDecoration: 'underline',
 };
 
 export const hintStyle = {
-    fontSize: 11, fontWeight: 700, opacity: 0.5, marginTop: 14,
-    padding: 10, border: `1.5px dashed ${M.black}`,
-    textAlign: 'center', lineHeight: 1.5,
+    fontFamily: FONT_UI,
+    fontSize: 11,
+    fontStyle: 'italic',
+    opacity: 0.55,
+    marginTop: 18,
+    paddingTop: 12,
+    borderTop: BORDER_HAIR,
+    textAlign: 'center',
+};
+
+const code = {
+    fontFamily: 'ui-monospace, "SF Mono", monospace',
+    fontSize: 10,
+    background: M.cream,
+    padding: '1px 5px',
+    border: BORDER_HAIR,
 };

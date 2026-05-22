@@ -1,32 +1,40 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgresEvents = builder.AddPostgres("postgres-events").AddDatabase("eventsdb");
-var postgresAuth   = builder.AddPostgres("postgres-auth").AddDatabase("authdb");
+// Events DB uses TimescaleDB image (PostgreSQL 17 base) which bundles
+// TimescaleDB + pgvector + pgvectorscale extensions. The CREATE EXTENSION
+// calls are issued inside an EF migration so they target the eventsdb
+// (not the default 'postgres' DB) and run idempotently.
+var postgresEvents = builder.AddPostgres("postgres-events")
+    .WithImage("timescale/timescaledb-ha", "pg17")
+    .WithDataVolume()
+    .AddDatabase("eventsdb");
+var postgresAuth = builder.AddPostgres("postgres-auth").AddDatabase("authdb");
 
 // Shared secret for Server <-> Ingestion internal calls.
 // In production override via Aspire parameter / Key Vault.
-const string internalKey = "dev-internal-secret-2026";
+const string internalKey         = "dev-internal-secret-2026";
 const string bootstrapOwnerEmail = "usicov@gmail.com";
 
-// Local JWT signing — Flowly Server issues its own tokens for password + Google auth.
-// For prod override via Aspire parameter / Key Vault.
-const string jwtKey      = "dev-jwt-secret-please-change-in-production-2026-flowly";
-const string jwtIssuer   = "flowly";
-const string jwtAudience = "flowly";
-
-// Google OAuth Client ID (web app from Google Cloud Console).
-// Leave empty to disable Google sign-in. Backend will return 501 on /auth/google if empty.
-const string googleClientId   = "";
+// Azure Entra External ID parameters.
+// Leave all empty to run in DevAuthHandler mode (no Azure required in local dev).
+// Fill in after completing Azure Portal setup (see PRD Часть 8 — Prerequisites).
+const string entraTenantId        = "6260db7b-8408-4f10-beec-c0fb1d6b5779";
+const string entraApiClientId     = "0bfbd750-c733-43b5-b39b-7e2c8b67a77f";
+const string entraSpaClientId     = "4d96c219-0b43-45aa-afda-7dff54d8538c";
+const string entraAuthorityDomain = "flowlydev.ciamlogin.com";
+const string entraApiScope        = "api://0bfbd750-c733-43b5-b39b-7e2c8b67a77f/Flowly.Access";
 
 var server = builder.AddProject<Projects.Flowly_Server>("flowly-server")
     .WithReference(postgresAuth)
     .WithReference(postgresEvents)
     .WithEnvironment("Internal__Key", internalKey)
     .WithEnvironment("Bootstrap__OwnerEmail", bootstrapOwnerEmail)
-    .WithEnvironment("Jwt__Key", jwtKey)
-    .WithEnvironment("Jwt__Issuer", jwtIssuer)
-    .WithEnvironment("Jwt__Audience", jwtAudience)
-    .WithEnvironment("Google__ClientId", googleClientId)
+    // AzureAd section — read by Microsoft.Identity.Web on the server
+    // Double-underscore maps to AzureAd:TenantId etc. in ASP.NET config
+    .WithEnvironment("AzureAd__TenantId",  entraTenantId)
+    .WithEnvironment("AzureAd__ClientId",  entraApiClientId)
+    .WithEnvironment("AzureAd__Audience",  $"api://{entraApiClientId}")
+    .WithEnvironment("AzureAd__Instance",  $"https://{entraAuthorityDomain}/")
     .WithExternalHttpEndpoints()
     .WaitFor(postgresAuth)
     .WaitFor(postgresEvents);
@@ -46,7 +54,11 @@ if (builder.ExecutionContext.IsRunMode)
     var shell = builder.AddNpmApp("flowly-client", "../flowly.client", "dev")
         .WithReference(ingestion)
         .WithReference(server)
-        .WithEnvironment("VITE_GOOGLE_CLIENT_ID", googleClientId)
+        // MSAL config vars — VITE_ prefix makes them available to Vite at build/dev time
+        .WithEnvironment("VITE_ENTRA_TENANT_ID",         entraTenantId)
+        .WithEnvironment("VITE_ENTRA_SPA_CLIENT_ID",     entraSpaClientId)
+        .WithEnvironment("VITE_ENTRA_AUTHORITY_DOMAIN",  entraAuthorityDomain)
+        .WithEnvironment("VITE_ENTRA_API_SCOPE",         entraApiScope)
         .WithHttpsEndpoint(port: 56310, env: "DEV_SERVER_PORT")
         .WithExternalHttpEndpoints();
 
@@ -54,7 +66,6 @@ if (builder.ExecutionContext.IsRunMode)
         .WithReference(ingestion)
         .WithReference(server)
         .WithReference(shell)
-        .WithEnvironment("VITE_GOOGLE_CLIENT_ID", googleClientId)
         .WithHttpsEndpoint(port: 56311, env: "DEV_SERVER_PORT")
         .WithExternalHttpEndpoints();
 

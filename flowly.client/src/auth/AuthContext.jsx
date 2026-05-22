@@ -1,78 +1,48 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-
-const STORAGE_KEY_TOKEN = 'flowly.token';
-const STORAGE_KEY_EMAIL = 'flowly.email';
+import { useMsal, useIsAuthenticated } from '@azure/msal-react';
+import { InteractionRequiredAuthError } from '@azure/msal-browser';
+import { msalInstance, loginRequest, apiScope, ENTRA_CONFIGURED } from './msalConfig';
 
 const AuthContext = createContext(null);
 
-async function postAuth(path, body) {
-    const res = await fetch(path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        const msg = Array.isArray(data) ? data.join(', ') : (data?.title ?? data ?? `HTTP ${res.status}`);
-        throw new Error(typeof msg === 'string' ? msg : `HTTP ${res.status}`);
-    }
-    return res.json();
-}
-
 export function AuthProvider({ children }) {
-    const [token, setToken] = useState(() => localStorage.getItem(STORAGE_KEY_TOKEN));
-    const [email, setEmail] = useState(() => localStorage.getItem(STORAGE_KEY_EMAIL));
+    const { instance, accounts } = useMsal();
+    const isAuthenticated = useIsAuthenticated();
+    const [synced, setSynced] = useState(false);
 
-    const persist = useCallback((newToken, newEmail) => {
-        localStorage.setItem(STORAGE_KEY_TOKEN, newToken);
-        localStorage.setItem(STORAGE_KEY_EMAIL, newEmail);
-        setToken(newToken);
-        setEmail(newEmail);
-    }, []);
+    const email = accounts[0]?.username
+                ?? accounts[0]?.idTokenClaims?.email
+                ?? null;
 
-    const signInWithEmail = useCallback(async (emailInput, password) => {
-        const res = await postAuth('/auth/login', { email: emailInput, password });
-        persist(res.token, res.email);
-    }, [persist]);
-
-    const signUpWithEmail = useCallback(async (emailInput, password) => {
-        const res = await postAuth('/auth/register', { email: emailInput, password });
-        persist(res.token, res.email);
-    }, [persist]);
-
-    const signInWithGoogle = useCallback(async (googleIdToken) => {
-        const res = await postAuth('/auth/google', { idToken: googleIdToken });
-        persist(res.token, res.email);
-    }, [persist]);
+    const signIn = useCallback(async () => {
+        await instance.loginPopup(loginRequest);
+    }, [instance]);
 
     const signOut = useCallback(async () => {
-        localStorage.removeItem(STORAGE_KEY_TOKEN);
-        localStorage.removeItem(STORAGE_KEY_EMAIL);
-        setToken(null);
-        setEmail(null);
-    }, []);
+        await instance.logoutPopup({
+            account: accounts[0] ?? null,
+            postLogoutRedirectUri: window.location.origin + '/login',
+        });
+    }, [instance, accounts]);
 
+    // Fire POST /auth/sync once per session after Entra login to upsert the user record
     useEffect(() => {
-        function onStorage(e) {
-            if (e.key === STORAGE_KEY_TOKEN) setToken(e.newValue);
-            if (e.key === STORAGE_KEY_EMAIL) setEmail(e.newValue);
-        }
-        window.addEventListener('storage', onStorage);
-        return () => window.removeEventListener('storage', onStorage);
-    }, []);
+        if (!isAuthenticated || synced) return;
+        authHeaders().then(headers => {
+            if (!headers.Authorization) return;
+            fetch('/auth/sync', { method: 'POST', headers })
+                .then(r => { if (r.ok) setSynced(true); })
+                .catch(() => {});
+        });
+    }, [isAuthenticated, synced]);
 
-    const value = useMemo(
-        () => ({
-            email,
-            isAuthenticated: !!token,
-            signInWithEmail,
-            signUpWithEmail,
-            signInWithGoogle,
-            signOut,
-        }),
-        [token, email, signInWithEmail, signUpWithEmail, signInWithGoogle, signOut]
-    );
+    const value = useMemo(() => ({
+        email,
+        isAuthenticated,
+        signIn,
+        signOut,
+    }), [email, isAuthenticated, signIn, signOut]);
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -92,7 +62,27 @@ export function RequireAuth({ children }) {
     return children;
 }
 
+// Returns { Authorization: 'Bearer <token>' } for API calls.
+// Uses MSAL acquireTokenSilent — refreshes the token transparently when expired.
 export async function authHeaders() {
-    const token = localStorage.getItem(STORAGE_KEY_TOKEN);
-    return token ? { Authorization: `Bearer ${token}` } : {};
+    if (!ENTRA_CONFIGURED) {
+        // DevAuthHandler mode: no token needed, backend accepts any request in dev
+        return {};
+    }
+
+    const account = msalInstance.getAllAccounts()[0];
+    if (!account) return {};
+
+    const request = { account, scopes: [apiScope].filter(Boolean) };
+
+    try {
+        const result = await msalInstance.acquireTokenSilent(request);
+        return { Authorization: `Bearer ${result.accessToken}` };
+    } catch (err) {
+        if (err instanceof InteractionRequiredAuthError) {
+            const result = await msalInstance.acquireTokenPopup(request);
+            return { Authorization: `Bearer ${result.accessToken}` };
+        }
+        return {};
+    }
 }

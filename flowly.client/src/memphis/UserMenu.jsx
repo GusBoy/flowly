@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { M, FONT, BORDER, BORDER_THIN, SHADOW, SHADOW_SM, SHADOW_MD } from './theme';
+import { M, FONT, FONT_UI, BORDER, BORDER_HAIR } from './theme';
 import { useAuth } from '../auth/AuthContext';
 import { useMe } from '../auth/useMe';
 
@@ -44,14 +44,16 @@ export function UserMenu() {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 style={{
-                    width: 36, height: 36,
-                    background: open ? M.yellow : M.lilac,
-                    border: BORDER_THIN, borderRadius: '50%',
-                    fontSize: 14, fontWeight: 900,
+                    width: 32, height: 32,
+                    background: open ? M.black : 'transparent',
+                    color: open ? M.white : M.black,
+                    border: `1px solid ${M.black}`,
+                    borderRadius: 0,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    fontFamily: FONT_UI,
                     display: 'grid', placeItems: 'center',
-                    boxShadow: SHADOW_SM, cursor: 'pointer',
-                    color: M.black, fontFamily: FONT,
-                    transform: open ? 'translate(-1px,-1px)' : 'none',
+                    cursor: 'pointer',
                 }}
             >
                 {initial}
@@ -62,26 +64,30 @@ export function UserMenu() {
                     role="menu"
                     style={{
                         position: 'absolute',
-                        top: 'calc(100% + 8px)',
+                        top: 'calc(100% + 6px)',
                         right: 0,
                         minWidth: 240,
                         background: M.white,
                         border: BORDER,
-                        boxShadow: SHADOW,
                         zIndex: 100,
-                        fontFamily: FONT,
-                        transform: 'rotate(-0.3deg)',
+                        fontFamily: FONT_UI,
                     }}
                 >
                     <div style={{ padding: '14px 16px' }}>
-                        <div style={{ fontSize: 14, fontWeight: 800, wordBreak: 'break-all' }}>
+                        <div style={{
+                            fontSize: 13, fontWeight: 600, wordBreak: 'break-all',
+                            fontFamily: FONT, color: M.black,
+                        }}>
                             {email}
                         </div>
-                        <div style={{ marginTop: 4, fontSize: 10, letterSpacing: 2, fontWeight: 700, opacity: 0.6 }}>
-                            {role.toUpperCase()} · 80S EDITION
+                        <div style={{
+                            marginTop: 4, fontSize: 10, letterSpacing: 2, fontWeight: 700,
+                            color: M.red, textTransform: 'uppercase',
+                        }}>
+                            {role} · EDITORIAL EDITION
                         </div>
                     </div>
-                    <div style={{ borderTop: `2px dashed ${M.black}` }} />
+                    <div style={{ borderTop: BORDER_HAIR }} />
                     <MenuItem disabled icon="⚙">Settings</MenuItem>
                     <MenuItem onClick={handleSignOut} icon="↩">Sign out</MenuItem>
                 </div>
@@ -106,19 +112,21 @@ function MenuItem({ icon, children, onClick, disabled }) {
                 gap: 12,
                 width: '100%',
                 padding: '12px 16px',
-                background: hover && !disabled ? M.yellow : M.white,
+                background: hover && !disabled ? M.cream : M.white,
                 border: 'none',
-                borderBottom: `1.5px dashed ${M.black}`,
+                borderTop: BORDER_HAIR,
                 cursor: disabled ? 'not-allowed' : 'pointer',
                 opacity: disabled ? 0.4 : 1,
-                fontFamily: FONT,
-                fontSize: 13,
-                fontWeight: 700,
+                fontFamily: FONT_UI,
+                fontSize: 12,
+                letterSpacing: 1,
+                fontWeight: 600,
+                textTransform: 'uppercase',
                 textAlign: 'left',
                 color: M.black,
             }}
         >
-            <span style={{ fontSize: 16, width: 20 }}>{icon}</span>
+            <span style={{ fontSize: 14, width: 18, color: hover && !disabled ? M.red : M.black }}>{icon}</span>
             <span>{children}</span>
         </button>
     );

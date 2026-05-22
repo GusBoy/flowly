@@ -40,6 +40,7 @@ Flowly.Server/wwwroot/mf-entry-bootstrap-*.js
 # IDE
 .idea/
 *.swp
+*.lscache
 
 # OS
 .DS_Store

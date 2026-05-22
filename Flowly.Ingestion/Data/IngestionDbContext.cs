@@ -10,9 +10,15 @@ public class IngestionDbContext(DbContextOptions<IngestionDbContext> options) : 
     {
         builder.Entity<EventEntity>(e =>
         {
-            e.HasKey(x => x.Id);
+            // Composite PK with Timestamp first — required for TimescaleDB hypertable
+            // (all unique constraints must include the partitioning column) and aligns
+            // with time-range query access patterns.
+            e.HasKey(x => new { x.Timestamp, x.Id });
             e.HasIndex(x => x.ProjectToken);
-            e.HasIndex(x => x.Timestamp);
+
+            // Store JSON properties as native JSONB for GIN-indexable querying.
+            e.Property(x => x.PropertiesJson).HasColumnType("jsonb");
+            e.HasIndex(x => x.PropertiesJson).HasMethod("gin");
         });
     }
 }
